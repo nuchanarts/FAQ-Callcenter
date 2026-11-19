@@ -2,6 +2,13 @@ import { expect, test } from "@playwright/test";
 
 // Runs against the server started with DATA_BACKEND=failing (port 3101): every store call throws.
 test.describe("US4 — works without a database (Constitution VII)", () => {
+  // "แจ้งทีมทาง LINE" opens line://… — stub it so the page under test stays put.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.open = () => null;
+    });
+  });
+
   test("home shows built-in topics and a notice", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
@@ -28,7 +35,7 @@ test.describe("US4 — works without a database (Constitution VII)", () => {
     await page.getByLabel(/^รหัสหน่วยงาน 5 หลัก/).fill("12345");
     await page.getByLabel(/^ชื่อหน่วยงาน/).fill("รพ.สต.ทดสอบ");
     await page.getByLabel(/^เบอร์ติดต่อ/).fill("0899999999");
-    await page.getByRole("button", { name: "สร้างข้อความ" }).click();
+    await page.getByRole("button", { name: "แจ้งทีมทาง LINE" }).click();
     await expect(page.getByTestId("report-message")).toContainText("รหัสหน่วยงาน 5 หลัก : 12345");
     await page.getByRole("button", { name: "คัดลอกข้อความ" }).click();
     await expect(page.getByText("คัดลอกแล้ว", { exact: true })).toBeVisible();

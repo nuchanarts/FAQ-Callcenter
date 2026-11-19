@@ -22,6 +22,13 @@ async function fillReporter(page: Page) {
 }
 
 test.describe("US2 — report with complete information", () => {
+  // "แจ้งทีมทาง LINE" opens line://… — stub it so the page under test stays put.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.open = () => null;
+    });
+  });
+
   test("'ยังไม่ได้' opens the prefilled form and produces the exact standard message", async ({
     page,
   }) => {
@@ -36,7 +43,7 @@ test.describe("US2 — report with complete information", () => {
     await fillReporter(page);
     await details.press("Control+End");
     await details.pressSequentially("เสียบบัตรแล้วไม่มีไฟ");
-    await page.getByRole("button", { name: "สร้างข้อความ" }).click();
+    await page.getByRole("button", { name: "แจ้งทีมทาง LINE" }).click();
 
     await expect(page.getByTestId("report-message")).toBeVisible();
     expect(await page.getByTestId("report-message").innerText()).toBe(EXPECTED);
@@ -50,7 +57,7 @@ test.describe("US2 — report with complete information", () => {
   test("validates required fields and keeps what was typed", async ({ page }) => {
     await page.goto("/report");
     await page.getByLabel(/^รหัสหน่วยงาน 5 หลัก/).fill("123");
-    await page.getByRole("button", { name: "สร้างข้อความ" }).click();
+    await page.getByRole("button", { name: "แจ้งทีมทาง LINE" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "กรุณาตรวจสอบ" })).toBeVisible();
     await expect(page.getByText("รหัสหน่วยงานต้องเป็นตัวเลข 5 หลัก")).toBeVisible();
     await expect(page.getByLabel(/^รหัสหน่วยงาน 5 หลัก/)).toHaveValue("123");
@@ -65,7 +72,7 @@ test.describe("US2 — report with complete information", () => {
     await fillReporter(page);
     await page.getByLabel(/^รายละเอียดปัญหา/).fill("ข้อความลับ");
     await page.getByLabel(/จำข้อมูลผู้แจ้งไว้ในเครื่องนี้/).check();
-    await page.getByRole("button", { name: "สร้างข้อความ" }).click();
+    await page.getByRole("button", { name: "แจ้งทีมทาง LINE" }).click();
     await expect(page.getByTestId("report-message")).toBeVisible();
 
     await page.reload();

@@ -5,14 +5,14 @@ import {
   CircleAlert,
   CircleCheck,
   LoaderCircle,
+  MessageCircle,
   MessageSquareText,
   ShieldCheck,
-  Sparkles,
   UserRound,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
+import { LINE_OA_ID, useLineHandoff } from "@/components/features/report/line-handoff";
 import { MessagePreview } from "@/components/features/report/message-preview";
 import {
   EMPTY_REPORT,
@@ -29,6 +29,7 @@ import {
 import { POSITIONS } from "@/domain/positions";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { th } from "@/i18n/th";
+import { logEvent } from "@/lib/log-event";
 
 export const REPORTER_STORAGE_KEY = "bgs-faq.reporter";
 
@@ -101,6 +102,8 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
   const [errors, setErrors] = useState<Errors>({});
   const [showSummary, setShowSummary] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [sentToLine, setSentToLine] = useState(false);
+  const sendToLine = useLineHandoff();
   const formRef = useRef<HTMLFormElement>(null);
   const [unit, setUnit] = useState<UnitLookup>({ status: "idle" });
   const lookupSeq = useRef(0);
@@ -119,6 +122,7 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
     setEdits((e) => ({ ...e, [field]: value }));
     if (errors[field]) setErrors((errs) => ({ ...errs, [field]: undefined }));
     setMessage(null);
+    setSentToLine(false);
     if (field === "unitCode") void lookupUnit(value);
   }
 
@@ -179,7 +183,12 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
     }
     setShowSummary(false);
     if (remember) stored.set(pickReporter(values));
-    setMessage(formatReportMessage(parseReport(values)));
+    // One click: open the team's LINE chat with the message ready to send (like the old KB).
+    const finished = formatReportMessage(parseReport(values));
+    setMessage(finished);
+    setSentToLine(true);
+    void sendToLine(finished);
+    logEvent({ kind: "report", channel: "line", report: values, ...(topicId ? { topicId } : {}) });
   }
 
   const text = (
@@ -218,7 +227,15 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,36rem)]">
-      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+      {/* method="post": if the page's JavaScript hasn't loaded, a native submit must never put the
+          reporter's details (name, phone, AnyDesk…) into the URL, browser history or server logs. */}
+      <form
+        ref={formRef}
+        method="post"
+        noValidate
+        onSubmit={onSubmit}
+        className="flex flex-col gap-6"
+      >
         <p className="flex gap-2 rounded-soft bg-herb-soft px-4 py-3 text-ink">
           <ShieldCheck aria-hidden className="mt-1 size-5 shrink-0 text-herb" />
           {th.report.privacy}
@@ -320,15 +337,27 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
           </Field>
         </fieldset>
 
-        <Button type="submit" size="lg" className="self-start px-8">
-          <Sparkles aria-hidden className="size-5" />
-          {th.report.generate}
-        </Button>
+        <div className="flex flex-col gap-2 self-start">
+          <button
+            type="submit"
+            className="inline-flex h-14 items-center justify-center gap-2 self-start rounded-soft bg-[#06c755] px-8 text-lg font-semibold text-white shadow-raise hover:bg-[#05a948]"
+          >
+            <MessageCircle aria-hidden className="size-6" />
+            {th.report.sendLine}
+          </button>
+          <p className="text-[0.95rem] text-ink-faint">{th.report.sendLineHint(LINE_OA_ID)}</p>
+        </div>
       </form>
 
       <div className="lg:sticky lg:top-24">
         {message ? (
-          <MessagePreview message={message} report={values} topicId={topicId} />
+          <MessagePreview
+            key={message}
+            message={message}
+            report={values}
+            topicId={topicId}
+            sent={sentToLine}
+          />
         ) : (
           <MessagePreview message={formatReportDraft(values)} draft />
         )}
