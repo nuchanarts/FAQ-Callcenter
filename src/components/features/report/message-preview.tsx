@@ -16,13 +16,21 @@ interface MessagePreviewProps {
   report?: Record<string, string>;
   /** The topic the report was started from, counted with the report. */
   topicId?: string;
+  /** Already opened in LINE (and logged) by the form: show the LINE steps, don't log again. */
+  sent?: boolean;
 }
 
 /** The message as a perforated paper slip: a live draft while typing, then ready to copy. */
-export function MessagePreview({ message, draft = false, report, topicId }: MessagePreviewProps) {
+export function MessagePreview({
+  message,
+  draft = false,
+  report,
+  topicId,
+  sent = false,
+}: MessagePreviewProps) {
   const textRef = useRef<HTMLPreElement>(null);
-  const [copied, setCopied] = useState(false);
-  const loggedRef = useRef<string | null>(null);
+  const [copied, setCopied] = useState(sent);
+  const loggedRef = useRef<string | null>(sent ? message : null);
   const markCopied = (channel: "line" | "copy") => {
     setCopied(true);
     // One Sheet row per finished message, however many times it is copied.
