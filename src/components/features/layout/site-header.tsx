@@ -23,7 +23,7 @@ export async function SiteHeader() {
           </span>
           <span className="max-md:sr-only">{th.app.shortName}</span>
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1">
           <NavLinks isAdmin={!!admin} />
           <SkinPicker />
           {!admin && (

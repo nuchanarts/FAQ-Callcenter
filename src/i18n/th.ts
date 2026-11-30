@@ -100,6 +100,11 @@ export const th = {
     topicsTitle: "หัวข้อปัญหา",
     resultCount: (n: number) => `พบ ${n} หัวข้อ`,
   },
+  /** The button only; the results panel's words are in th-image-search.ts (loaded on use). */
+  imageSearch: {
+    button: "ค้นหาด้วยรูปหน้าจอ",
+    hint: "เลือกรูป ลากมาวาง หรือกด Ctrl + V วางรูปที่แคปไว้",
+  },
   stats: {
     views: (n: number) => `ดู ${n.toLocaleString("th-TH")} ครั้ง`,
     popular: "ยอดนิยม",
@@ -214,6 +219,10 @@ export const th = {
     zoomBadge: "กดดูรูปใหญ่",
     symptomHeading: "หน้าจอที่พบ",
     opensNewTab: "(เปิดในแท็บใหม่)",
+    copyLink: "คัดลอกลิงก์หัวข้อนี้",
+    linkCopied: "คัดลอกลิงก์แล้ว — วางส่งให้ผู้อื่นได้เลย",
+    linkBlocked: "คัดลอกอัตโนมัติไม่ได้ — คัดลอกลิงก์นี้เอง:",
+    updated: (date: string) => `อัปเดตล่าสุด ${date}`,
   },
   viewer: {
     label: "ดูรูปขนาดใหญ่",
@@ -272,7 +281,8 @@ export const th = {
     optional: "(ไม่บังคับ)",
     required: "จำเป็น",
     remember: "จำข้อมูลผู้แจ้งไว้ในเครื่องนี้",
-    rememberHint: "เก็บเฉพาะในเบราว์เซอร์นี้ ไม่รวมรายละเอียดปัญหา",
+    rememberHint:
+      "เก็บเฉพาะในเบราว์เซอร์นี้: ข้อมูลผู้แจ้ง และเรื่องที่แจ้ง 5 รายการล่าสุดไว้ดูย้อนหลัง — เอาติ๊กออกเพื่อลบทั้งหมด",
     sendLine: "แจ้งทีมทาง LINE",
     sendLineHint: (id: string) =>
       `กดแล้วจะเปิดแชท LINE ทีม Call Center (${id}) พร้อมข้อความ — แนบรูปหน้าจอแล้วกดส่งได้เลย`,
@@ -282,6 +292,7 @@ export const th = {
     previewHint: "คัดลอกแล้ววางในช่องทางติดต่อทีม Call Center",
     copy: "คัดลอกข้อความ",
     topicPrefix: "[หัวข้อ]",
+    searchPrefix: "[ค้นหาแล้วไม่พบ]",
     fixErrors: "กรุณาตรวจสอบช่องที่มีเครื่องหมายแจ้งเตือน",
     greeting: "ไม่ต้องกังวล ทีมของเราพร้อมช่วยคุณ",
     flow: ["กรอกข้อมูล", "กดแจ้งทีมทาง LINE", "กดส่งในแชท LINE"],

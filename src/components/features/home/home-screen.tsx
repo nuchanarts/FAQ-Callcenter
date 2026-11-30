@@ -15,6 +15,7 @@ import { buttonClass } from "@/components/ui/button";
 import { CategoryTabs } from "@/components/features/home/category-tabs";
 import { DegradedNotice } from "@/components/features/home/degraded-notice";
 import { HeroArt } from "@/components/features/home/hero-art";
+import { ImageSearch } from "@/components/features/home/image-search";
 import { PopularStrip } from "@/components/features/home/popular-strip";
 import { logTopicView } from "@/lib/log-event";
 import { SearchBox } from "@/components/features/home/search-box";
@@ -22,6 +23,7 @@ import { TopicCard, TopicMeta } from "@/components/features/topic/topic-card";
 import { TopicDetail } from "@/components/features/topic/topic-detail";
 import type { CategoryId } from "@/domain/categories";
 import { FREQUENT_STRIP_LIMIT, POPULAR_BADGE_LIMIT, rankPopular } from "@/domain/popularity";
+import { reportFromSearchHref } from "@/domain/report-links";
 import { countByCategory, normalizeQuery, searchTopics } from "@/domain/search";
 import type { EffectiveTopic } from "@/domain/topics";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -33,6 +35,7 @@ const URL_SYNC_MS = 300;
 const NO_COUNTS: Record<string, number> = {};
 /** Wide screens show an answer without a click; it counts as a view once it stays this long. */
 const AUTO_VIEW_MS = 1500;
+const LINK_SCROLL_DELAY_MS = 150;
 
 interface HomeScreenProps {
   topics: EffectiveTopic[];
@@ -42,12 +45,14 @@ interface HomeScreenProps {
   /** From ?q= and ?category= so searches can be shared as links. */
   initialQuery?: string;
   initialCategory?: CategoryId | null;
+  /** From ?topic= (a link the team sent): that topic starts open and scrolled into view. */
+  initialTopicId?: string | null;
   /** All-time views per topic id (public popularity; report counts are never shown here). */
   viewCounts?: Record<string, number>;
 }
 
 /** Mirror search state into the URL without navigating (shareable, survives Back). */
-function useUrlSync(query: string, category: CategoryId | null) {
+function useUrlSync(query: string, category: CategoryId | null, topicId: string | null) {
   const debouncedQuery = useDebounce(query, URL_SYNC_MS);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -56,12 +61,14 @@ function useUrlSync(query: string, category: CategoryId | null) {
     else params.delete("q");
     if (category) params.set("category", category);
     else params.delete("category");
+    if (topicId) params.set("topic", topicId);
+    else params.delete("topic");
     const search = params.toString();
     const next = `${window.location.pathname}${search ? `?${search}` : ""}`;
     if (next !== `${window.location.pathname}${window.location.search}`) {
       window.history.replaceState(window.history.state, "", next);
     }
-  }, [debouncedQuery, category]);
+  }, [debouncedQuery, category, topicId]);
 }
 
 /** Viewer home: hero search → 3 basic steps → category chips → topics (US1). */
@@ -71,19 +78,48 @@ export function HomeScreen({
   steps,
   initialQuery = "",
   initialCategory = null,
+  initialTopicId = null,
   viewCounts = NO_COUNTS,
 }: HomeScreenProps) {
-  const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState<CategoryId | null>(initialCategory);
+  // A link to a topic that is hidden/deleted just opens the normal home page.
+  const [linkedId, setLinkedId] = useState(() =>
+    initialTopicId && topics.some((t) => t.id === initialTopicId) ? initialTopicId : null,
+  );
+  const [query, setQueryState] = useState(initialQuery);
+  const [category, setCategoryState] = useState<CategoryId | null>(initialCategory);
   const searchRef = useRef<HTMLInputElement>(null);
   const deferredQuery = useDeferredValue(query);
-  useUrlSync(query, category);
+  useUrlSync(query, category, linkedId);
   // null until hydrated: CSS decides the layout; then JS adds behaviour/ARIA for the size.
   const wideMatch = useMediaQuery(WIDE_SCREEN_QUERY);
   const wide = wideMatch === true;
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Accordion: a topic picked from the strip is (re)mounted open.
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(linkedId);
+  // Accordion: a topic picked from the strip (or opened from a link) is (re)mounted open.
+  const [pickedId, setPickedId] = useState<string | null>(linkedId);
+
+  // Once the viewer moves on, the address bar no longer points at the linked topic.
+  function setQuery(value: string) {
+    setQueryState(value);
+    setLinkedId(null);
+  }
+  function setCategory(value: CategoryId | null) {
+    setCategoryState(value);
+    setLinkedId(null);
+  }
+
+  // Opened from a link: count the view and bring the topic into sight (runs once).
+  const openedFromLink = useRef(linkedId);
+  useEffect(() => {
+    const id = openedFromLink.current;
+    if (!id) return;
+    logTopicView(id);
+    // After the router's own scroll-to-top on load, or it would undo ours.
+    const timer = setTimeout(
+      () => document.getElementById(`topic-${id}`)?.scrollIntoView?.({ block: "start" }),
+      LINK_SCROLL_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, []);
 
   useHotkey("/", (e) => {
     e.preventDefault();
@@ -122,14 +158,25 @@ export function HomeScreen({
   );
   const showFrequent = !searching && category === null && frequent.length > 0;
 
+  /** From the screenshot results: clear any filter that would hide the topic, then open it. */
+  function openTopic(id: string) {
+    setQuery("");
+    setCategory(null);
+    pickTopic(id);
+  }
+
   function pickTopic(id: string) {
     logTopicView(id);
+    setLinkedId(null);
     setSelectedId(id);
     setPickedId(id);
-    requestAnimationFrame(() =>
-      document
-        .getElementById(`topic-${id}`)
-        ?.scrollIntoView?.({ block: "start", behavior: "smooth" }),
+    // A short wait: clearing the search (openTopic) re-renders the list a moment later.
+    setTimeout(
+      () =>
+        document
+          .getElementById(`topic-${id}`)
+          ?.scrollIntoView?.({ block: "start", behavior: "smooth" }),
+      LINK_SCROLL_DELAY_MS,
     );
   }
 
@@ -142,8 +189,9 @@ export function HomeScreen({
               {th.app.tagline}
             </h1>
             <p className="mt-2 max-w-2xl text-hero-ink/80">{th.app.heroLead}</p>
-            <div className="mt-7">
+            <div className="mt-7 flex flex-col gap-3">
               <SearchBox ref={searchRef} value={query} onChange={setQuery} />
+              <ImageSearch topics={topics} onOpen={openTopic} onUseText={setQuery} />
             </div>
           </div>
           <HeroArt className="hidden w-full lg:block" />
@@ -189,6 +237,7 @@ export function HomeScreen({
                       selected={t.id === selected.id}
                       onSelect={() => {
                         setSelectedId(t.id);
+                        if (t.id !== linkedId) setLinkedId(null);
                         logTopicView(t.id);
                       }}
                     />
@@ -208,7 +257,10 @@ export function HomeScreen({
                   setCategory(null);
                 }}
                 secondary={
-                  <Link href="/report" className={buttonClass("ghost", "sm")}>
+                  <Link
+                    href={searching ? reportFromSearchHref(deferredQuery) : "/report"}
+                    className={buttonClass("ghost", "sm")}
+                  >
                     {th.empty.goReport}
                   </Link>
                 }

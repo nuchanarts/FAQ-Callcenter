@@ -15,7 +15,7 @@ export function LatestNewsBanner({ news }: { news: NewsItem | undefined }) {
         <Megaphone aria-hidden className="size-5" />
       </span>
       {news.badge && (
-        <span className="rounded-pill bg-accent/10 px-2.5 py-0.5 text-[0.85rem] font-bold text-accent">
+        <span className="rounded-pill bg-accent/10 px-2.5 py-0.5 text-[0.85rem] font-bold text-accent-ink">
           {news.badge}
         </span>
       )}

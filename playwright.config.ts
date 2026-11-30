@@ -1,10 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_ENV } from "./e2e/env";
 
 const PORT = 3100;
 const NO_DB_PORT = 3101;
 const env = {
-  SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret-123456",
-  ALLOW_DEMO_ADMINS: "true",
+  SESSION_SECRET: E2E_ENV.SESSION_SECRET,
+  ALLOW_DEMO_ADMINS: E2E_ENV.ALLOW_DEMO_ADMINS,
 };
 
 export default defineConfig({
@@ -27,7 +28,7 @@ export default defineConfig({
         viewport: { width: 360, height: 740 },
         permissions: ["clipboard-read", "clipboard-write"],
       },
-      testMatch: /viewer-search|report|guide|admin|layout/,
+      testMatch: /viewer-search|report|guide|admin|layout|share-and-history|image-search/,
     },
     {
       name: "no-database",

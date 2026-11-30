@@ -72,6 +72,23 @@ describe("TopicCard", () => {
     expect(screen.queryByText("ขั้นแรก")).toBeNull();
   });
 
+  it("copies a link to the topic and shows when it was last updated", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(
+      <TopicCard topic={{ ...topics[0]!, updatedAt: "2026-11-20T03:00:00.000Z" }} defaultOpen />,
+    );
+    expect(screen.getByText(/อัปเดตล่าสุด 20 พ\.ย\. 2569/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "คัดลอกลิงก์หัวข้อนี้" }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/?topic=b-a`);
+    expect(await screen.findByText(/คัดลอกลิงก์แล้ว/)).toBeInTheDocument();
+  });
+
+  it("shows no update date for a built-in topic that was never edited", () => {
+    render(<TopicCard topic={topics[0]!} defaultOpen />);
+    expect(screen.queryByText(/อัปเดตล่าสุด/)).toBeNull();
+  });
+
   it("shows the level badge", () => {
     render(<TopicCard topic={topics[0]!} />);
     expect(screen.getByText("ทำเองได้บางส่วน")).toBeInTheDocument();
@@ -103,9 +120,10 @@ describe("HomeScreen", () => {
     render(<HomeScreen topics={topics} />);
     await userEvent.type(screen.getByRole("searchbox"), "ไม่มีคำนี้แน่นอน");
     expect(await screen.findByText("ไม่พบหัวข้อที่ตรงกับคำค้น")).toBeInTheDocument();
+    // The words searched for travel to the report form.
     expect(screen.getByRole("link", { name: "ไปที่แบบฟอร์มแจ้งปัญหา" })).toHaveAttribute(
       "href",
-      "/report",
+      `/report?q=${encodeURIComponent("ไม่มีคำนี้แน่นอน")}`,
     );
     const [, emptyStateClear] = screen.getAllByRole("button", { name: "ล้างคำค้น" });
     await userEvent.click(emptyStateClear!);
@@ -143,6 +161,29 @@ describe("HomeScreen", () => {
     await vi.waitFor(() =>
       expect(new URLSearchParams(window.location.search).has("q")).toBe(false),
     );
+  });
+
+  it("opens the topic from a ?topic= link, then drops it from the URL once the viewer searches", async () => {
+    window.history.replaceState(null, "", "/?topic=b-c");
+    render(<HomeScreen topics={topics} initialTopicId="b-c" />);
+    expect(screen.getByRole("button", { name: /เข้าระบบไม่ได้/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByText("ขั้นแรก")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("searchbox"), "ออเทน");
+    await vi.waitFor(() =>
+      expect(new URLSearchParams(window.location.search).has("topic")).toBe(false),
+    );
+  });
+
+  it("ignores a ?topic= link to a topic viewers can't see", () => {
+    render(<HomeScreen topics={topics} initialTopicId="gone" />);
+    for (const toggle of screen.getAllByRole("button", { name: /ไม่ได้|ไม่ออก/ })) {
+      if (toggle.hasAttribute("aria-expanded")) {
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+      }
+    }
   });
 
   describe("wide screens (≥ 1280 px): list + answer side by side", () => {

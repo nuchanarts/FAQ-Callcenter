@@ -5,6 +5,9 @@ test.describe("US5 — วิธีใช้งาน guide", () => {
   test("viewers reach the guide from the header and see the viewer section only", async ({
     page,
   }) => {
+    // The hovered "วิธีใช้งาน" label fades in; without this, axe sometimes measured it half-faded
+    // and reported low contrast (flaky). globals.css turns transitions off for reduced motion.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await page.getByRole("link", { name: "วิธีใช้งาน" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("วิธีใช้งาน");

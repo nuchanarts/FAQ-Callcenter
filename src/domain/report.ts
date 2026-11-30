@@ -140,3 +140,5 @@ export function formatReportDraft(input: ReportInput): string {
 export function prefillDetails(topicTitle: string): string {
   return `${th.report.topicPrefix} ${topicTitle}\n`;
 }
+
+export { prefillFromSearch, reportFromSearchHref } from "@/domain/report-links";

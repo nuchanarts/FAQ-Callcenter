@@ -2,7 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ReportForm, REPORTER_STORAGE_KEY } from "@/components/features/report/report-form";
+import {
+  HISTORY_STORAGE_KEY,
+  ReportForm,
+  REPORTER_STORAGE_KEY,
+} from "@/components/features/report/report-form";
 import { ToastProvider } from "@/components/ui/toast";
 
 const writeText = vi.fn().mockResolvedValue(undefined);
@@ -20,7 +24,7 @@ afterEach(() => {
 
 const SEND = "แจ้งทีมทาง LINE";
 
-function setup(props: { topicTitle?: string; topicId?: string } = {}) {
+function setup(props: { topicTitle?: string; topicId?: string; searchQuery?: string } = {}) {
   render(
     <ToastProvider>
       <ReportForm {...props} />
@@ -50,6 +54,40 @@ describe("ReportForm", () => {
   it("prefills details from the topic", () => {
     setup({ topicTitle: "ขอ Authen Code ไม่ได้" });
     expect(screen.getByLabelText(/^รายละเอียดปัญหา/)).toHaveValue("[หัวข้อ] ขอ Authen Code ไม่ได้\n");
+  });
+
+  it("prefills details from a search that found nothing", () => {
+    setup({ searchQuery: "  จอฟ้า   ตอนเปิดโปรแกรม " });
+    expect(screen.getByLabelText(/^รายละเอียดปัญหา/)).toHaveValue(
+      "[ค้นหาแล้วไม่พบ] จอฟ้า ตอนเปิดโปรแกรม\n",
+    );
+  });
+
+  it("keeps recent reports on this device only when remembering, and clears them when unticked", async () => {
+    setup();
+    await fillReporter();
+    await userEvent.type(screen.getByLabelText(/^รายละเอียดปัญหา/), "เครื่องค้าง");
+    // Not remembering: nothing is kept.
+    await userEvent.click(screen.getByRole("button", { name: SEND }));
+    expect(localStorage.getItem(HISTORY_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByRole("region", { name: /เรื่องที่เคยแจ้ง/ })).toBeNull();
+
+    const remember = screen.getByLabelText(/จำข้อมูลผู้แจ้งไว้ในเครื่องนี้/);
+    await userEvent.click(remember);
+    await userEvent.click(screen.getByRole("button", { name: SEND }));
+    const saved = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY)!);
+    expect(saved).toHaveLength(1);
+    expect(saved[0].message).toContain("เครื่องค้าง");
+    const history = screen.getByRole("region", { name: /เรื่องที่เคยแจ้ง/ });
+    expect(history).toHaveTextContent("เครื่องค้าง");
+
+    writeText.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "คัดลอกอีกครั้ง" }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("เครื่องค้าง"));
+
+    await userEvent.click(remember);
+    expect(localStorage.getItem(HISTORY_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByRole("region", { name: /เรื่องที่เคยแจ้ง/ })).toBeNull();
   });
 
   it("shows a live draft of the message while typing, without a copy button", async () => {

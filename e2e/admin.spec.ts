@@ -99,10 +99,10 @@ test.describe("US3 — admin edits content reversibly", () => {
     await expect(
       page.getByText("กด <script>alert(1)</script>").locator("visible=true"),
     ).toBeVisible();
-    await expect(page.locator("a:visible", { hasText: "คู่มือ" })).toHaveAttribute(
-      "href",
-      "https://example.com/manual.pdf",
-    );
+    // The topic's own attachment link — the header and news banner also link to "คู่มือ".
+    await expect(
+      page.getByRole("link", { name: "คู่มือ (เปิดในแท็บใหม่)", exact: true }).locator("visible=true"),
+    ).toHaveAttribute("href", "https://example.com/manual.pdf");
     expect(await page.locator("b", { hasText: "ตัวหนา" }).count()).toBe(0);
     expect(dialogs).toBe(0);
 
