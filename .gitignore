@@ -27,6 +27,9 @@ Thumbs.db
 playwright-report/
 test-results/
 
+# OCR engine + language data, copied from node_modules (scripts/copy-ocr-assets.mjs)
+public/ocr/
+
 # Local file-backed store
 .data/
 next-env.d.ts

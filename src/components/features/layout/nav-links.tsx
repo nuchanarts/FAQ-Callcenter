@@ -15,6 +15,8 @@ interface NavLink {
   icon: typeof House;
   /** Icon only; on hover the label slides out and a guide preview floats below. */
   compact?: boolean;
+  /** Phones: icon only (label kept for screen readers), so the signed-in header fits 360 px. */
+  iconOnPhone?: boolean;
 }
 
 const LINKS: NavLink[] = [
@@ -24,7 +26,12 @@ const LINKS: NavLink[] = [
   { href: "/guide", label: th.nav.guide, icon: BookOpen, compact: true },
 ];
 
-const ADMIN_LINK: NavLink = { href: "/admin", label: th.nav.admin, icon: Settings2 };
+const ADMIN_LINK: NavLink = {
+  href: "/admin",
+  label: th.nav.admin,
+  icon: Settings2,
+  iconOnPhone: true,
+};
 
 function isActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -43,7 +50,7 @@ export function NavLinks({ isAdmin }: { isAdmin: boolean }) {
 }
 
 function NavItem({ link, active }: { link: NavLink; active: boolean }) {
-  const { href, label, icon: Icon, compact } = link;
+  const { href, label, icon: Icon, compact, iconOnPhone } = link;
   const { open, hoverProps } = useHoverOpen();
   // The guide preview is pointless on the guide page itself.
   const showCard = compact && open && !active;
@@ -56,7 +63,7 @@ function NavItem({ link, active }: { link: NavLink; active: boolean }) {
         aria-current={active ? "page" : undefined}
         aria-describedby={showCard ? cardId : undefined}
         className={cn(
-          "group flex h-10 items-center rounded-soft px-2 text-[0.95rem] font-semibold transition-colors sm:px-3",
+          "group flex h-10 items-center rounded-soft px-1.5 text-[0.95rem] font-semibold transition-colors sm:px-3",
           compact ? (open ? "gap-1.5" : "gap-0 focus-visible:gap-1.5") : "gap-1.5",
           active
             ? "bg-herb-soft text-herb"
@@ -64,8 +71,13 @@ function NavItem({ link, active }: { link: NavLink; active: boolean }) {
           compact && open && !active && "bg-surface-muted text-ink",
         )}
       >
-        <Icon aria-hidden className={cn("size-[1.15rem]", !compact && "max-sm:hidden")} />
-        {compact ? (
+        <Icon
+          aria-hidden
+          className={cn("size-[1.15rem]", !compact && !iconOnPhone && "max-sm:hidden")}
+        />
+        {iconOnPhone ? (
+          <span className="max-sm:sr-only">{label}</span>
+        ) : compact ? (
           <span
             className={cn(
               "overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-out",

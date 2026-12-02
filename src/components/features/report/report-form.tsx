@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
   CircleAlert,
   CircleCheck,
@@ -14,12 +14,15 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { LINE_OA_ID, useLineHandoff } from "@/components/features/report/line-handoff";
 import { MessagePreview } from "@/components/features/report/message-preview";
+import { ReportHistory } from "@/components/features/report/report-history";
+import { addToHistory, readHistory } from "@/domain/report-history";
 import {
   EMPTY_REPORT,
   formatReportDraft,
   formatReportMessage,
   parseReport,
   prefillDetails,
+  prefillFromSearch,
   REPORT_LIMITS,
   REPORTER_FIELDS,
   validateReport,
@@ -32,6 +35,8 @@ import { th } from "@/i18n/th";
 import { logEvent } from "@/lib/log-event";
 
 export const REPORTER_STORAGE_KEY = "bgs-faq.reporter";
+/** Recent sent messages (only with "remember" ticked; cleared when unticked). */
+export const HISTORY_STORAGE_KEY = "bgs-faq.report-history";
 
 /** Shape returned by /api/units/[code] (src/services/unit-directory.ts). */
 interface HealthUnit {
@@ -95,8 +100,19 @@ function pickReporter(values: ReportInput): Reporter {
  * copies it / opens LINE, the report is logged to the team's Google Sheet for follow-up
  * (see /api/log). Reporter details are remembered in this browser only when opted in.
  */
-export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topicId?: string }) {
+export function ReportForm({
+  topicTitle,
+  topicId,
+  searchQuery,
+}: {
+  topicTitle?: string;
+  topicId?: string;
+  /** What the caller searched for when nothing was found (/report?q=…). */
+  searchQuery?: string;
+}) {
   const stored = useLocalStorage<Reporter | null>(REPORTER_STORAGE_KEY, null);
+  const storedHistory = useLocalStorage<unknown>(HISTORY_STORAGE_KEY, []);
+  const history = useMemo(() => readHistory(storedHistory.value), [storedHistory.value]);
   const [edits, setEdits] = useState<Partial<ReportInput>>({});
   const [rememberChoice, setRememberChoice] = useState<boolean | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -113,7 +129,11 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
   const defaults: ReportInput = {
     ...EMPTY_REPORT,
     ...(stored.value ?? {}),
-    details: topicTitle ? prefillDetails(topicTitle) : "",
+    details: topicTitle
+      ? prefillDetails(topicTitle)
+      : searchQuery
+        ? prefillFromSearch(searchQuery)
+        : "",
   };
   const values: ReportInput = { ...defaults, ...edits };
   const remember = rememberChoice ?? stored.value !== null;
@@ -166,7 +186,10 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
 
   function toggleRemember(checked: boolean) {
     setRememberChoice(checked);
-    if (!checked) stored.remove();
+    if (!checked) {
+      stored.remove();
+      storedHistory.remove();
+    }
   }
 
   function onSubmit(e: FormEvent) {
@@ -182,9 +205,12 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
       return;
     }
     setShowSummary(false);
-    if (remember) stored.set(pickReporter(values));
     // One click: open the team's LINE chat with the message ready to send (like the old KB).
     const finished = formatReportMessage(parseReport(values));
+    if (remember) {
+      stored.set(pickReporter(values));
+      storedHistory.set(addToHistory(history, { at: new Date().toISOString(), message: finished }));
+    }
     setMessage(finished);
     setSentToLine(true);
     void sendToLine(finished);
@@ -340,7 +366,7 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
         <div className="flex flex-col gap-2 self-start">
           <button
             type="submit"
-            className="inline-flex h-14 items-center justify-center gap-2 self-start rounded-soft bg-[#06c755] px-8 text-lg font-semibold text-white shadow-raise hover:bg-[#05a948]"
+            className="inline-flex h-14 items-center justify-center gap-2 self-start rounded-soft bg-line-green px-8 text-lg font-semibold text-white shadow-raise hover:bg-line-green-strong"
           >
             <MessageCircle aria-hidden className="size-6" />
             {th.report.sendLine}
@@ -361,6 +387,9 @@ export function ReportForm({ topicTitle, topicId }: { topicTitle?: string; topic
         ) : (
           <MessagePreview message={formatReportDraft(values)} draft />
         )}
+        <div className="mt-6">
+          <ReportHistory entries={history} onClear={storedHistory.remove} />
+        </div>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BasicSteps } from "@/components/features/home/basic-steps";
 import { HomeScreen } from "@/components/features/home/home-screen";
 import { SiteHeader } from "@/components/features/layout/site-header";
@@ -10,7 +11,19 @@ import { getManualLibrary } from "@/services/manual-service";
 export const dynamic = "force-dynamic";
 
 interface HomePageProps {
-  searchParams: Promise<{ q?: string | string[]; category?: string | string[] }>;
+  searchParams: Promise<{
+    q?: string | string[];
+    category?: string | string[];
+    topic?: string | string[];
+  }>;
+}
+
+/** A link to one topic (?topic=) previews in LINE with that topic's title. */
+export async function generateMetadata({ searchParams }: HomePageProps): Promise<Metadata> {
+  const { topic } = await searchParams;
+  if (typeof topic !== "string") return {};
+  const found = await topicService().findPublicTopic(topic);
+  return found ? { title: found.title } : {};
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
@@ -40,6 +53,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           }
           initialQuery={q}
           initialCategory={category}
+          initialTopicId={typeof params.topic === "string" ? params.topic : null}
           viewCounts={viewCounts}
         />
       </main>

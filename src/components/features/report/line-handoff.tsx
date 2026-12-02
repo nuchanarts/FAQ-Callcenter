@@ -89,7 +89,7 @@ export function LineOpenButton({ message, fallbackTarget, onCopied }: LineOpenBu
           if (copied) onCopied();
         });
       }}
-      className="inline-flex h-14 items-center justify-center gap-2 rounded-soft bg-[#06c755] px-6 text-lg font-semibold text-white hover:bg-[#05a948]"
+      className="inline-flex h-14 items-center justify-center gap-2 rounded-soft bg-line-green px-6 text-lg font-semibold text-white hover:bg-line-green-strong"
     >
       <MessageCircle aria-hidden className="size-6" />
       {th.line.openChat}
@@ -108,7 +108,7 @@ export function LineSteps() {
       <ol className="mt-2 flex flex-col gap-1.5">
         {steps.map((step, i) => (
           <li key={step} className="flex gap-3">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#06c755] text-[0.85rem] font-bold text-white">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-line-green text-[0.85rem] font-bold text-white">
               {i + 1}
             </span>
             <span className="text-ink">{step}</span>

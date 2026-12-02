@@ -13,12 +13,14 @@ export const dynamic = "force-dynamic";
 const FLOW_ICONS: LucideIcon[] = [ClipboardPen, Copy, MessageCircle];
 
 interface ReportPageProps {
-  searchParams: Promise<{ topic?: string | string[] }>;
+  searchParams: Promise<{ topic?: string | string[]; q?: string | string[] }>;
 }
 
 export default async function ReportPage({ searchParams }: ReportPageProps) {
-  const { topic } = await searchParams;
+  const { topic, q } = await searchParams;
   const topicId = typeof topic === "string" ? topic : undefined;
+  // From the home page's "nothing found" state: what the caller searched for.
+  const searchQuery = typeof q === "string" ? q : undefined;
   // Works without a database too: findPublicTopic falls back to built-in topics.
   const found = topicId ? await topicService().findPublicTopic(topicId) : null;
 
@@ -65,7 +67,12 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
         </div>
       </section>
       <main id="main" className="page-width py-10 sm:py-12">
-        <ReportForm key={found?.id ?? "none"} topicTitle={found?.title} topicId={found?.id} />
+        <ReportForm
+          key={found?.id ?? `q:${searchQuery ?? ""}`}
+          topicTitle={found?.title}
+          topicId={found?.id}
+          searchQuery={found ? undefined : searchQuery}
+        />
       </main>
     </>
   );

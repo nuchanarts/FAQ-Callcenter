@@ -35,6 +35,8 @@ test.describe("US4 — works without a database (Constitution VII)", () => {
     await page.getByLabel(/^รหัสหน่วยงาน 5 หลัก/).fill("12345");
     await page.getByLabel(/^ชื่อหน่วยงาน/).fill("รพ.สต.ทดสอบ");
     await page.getByLabel(/^เบอร์ติดต่อ/).fill("0899999999");
+    // Required since the team fixes most problems remotely (domain/report.ts).
+    await page.getByLabel(/^เลข AnyDesk/).fill("123456789");
     await page.getByRole("button", { name: "แจ้งทีมทาง LINE" }).click();
     await expect(page.getByTestId("report-message")).toContainText("รหัสหน่วยงาน 5 หลัก : 12345");
     await page.getByRole("button", { name: "คัดลอกข้อความ" }).click();
