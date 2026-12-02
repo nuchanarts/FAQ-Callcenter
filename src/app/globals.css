@@ -38,6 +38,8 @@
   /* LINE buttons: a deeper LINE green so white text passes AA (#06c755 is only 2.25:1). */
   --line-green: #047a36;
   --line-green-strong: #036a2f;
+  /* Border of the hero search: a hue that contrasts with the skin's herb color. */
+  --search-ring: var(--accent);
 
   --level-self: #11704f;
   --level-self-soft: #dcf1e6;
@@ -94,6 +96,7 @@
 }
 
 :root[data-skin="peach"] {
+  --search-ring: #1a62c4;
   --hero-edge: #f6c4a8;
   --glow: var(--herb);
   --paper: #fffaf6;
@@ -212,6 +215,7 @@
   --color-accent-ink: var(--accent-ink);
   --color-line-green: var(--line-green);
   --color-line-green-strong: var(--line-green-strong);
+  --color-search-ring: var(--search-ring);
   --color-hero-edge: var(--hero-edge);
   --color-level-self: var(--level-self);
   --color-level-self-soft: var(--level-self-soft);
@@ -315,42 +319,12 @@
     linear-gradient(120deg, var(--hero), var(--hero-2));
 }
 
-/* Soft breathing halo that draws the eye to the hero search while it is empty. */
-@keyframes search-glow {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 6px color-mix(in srgb, var(--glow) 22%, transparent),
-      0 18px 40px -18px rgb(0 0 0 / 0.35);
-  }
-  50% {
-    box-shadow:
-      0 0 0 13px color-mix(in srgb, var(--glow) 34%, transparent),
-      0 18px 40px -18px rgb(0 0 0 / 0.35);
-  }
-}
-
+/* Steady halo that draws the eye to the hero search while it is empty.
+   Static on purpose: a pulsing halo made the field look like it was bouncing. */
 .search-attention {
-  animation: search-glow 2.4s ease-in-out infinite;
-}
-
-/* Gentle float for the hero artwork pieces. */
-@keyframes float-y {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.float-slow {
-  animation: float-y 5s ease-in-out infinite;
-}
-
-.float-slower {
-  animation: float-y 7s ease-in-out infinite reverse;
+  box-shadow:
+    0 0 0 8px color-mix(in srgb, var(--glow) 28%, transparent),
+    0 18px 40px -18px rgb(0 0 0 / 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

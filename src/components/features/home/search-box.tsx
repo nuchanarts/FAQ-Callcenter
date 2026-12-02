@@ -12,7 +12,7 @@ interface SearchBoxProps {
 
 /**
  * Hero search input (FR-021): the first thing a caller should see.
- * Visible prompt label, oversized field with a thick border, a breathing halo
+ * Visible prompt label, oversized field with a thick border, a steady halo
  * while empty, a clear button, a "/" hint and an explicit search button.
  */
 export const SearchBox = forwardRef<HTMLInputElement, SearchBoxProps>(function SearchBox(
@@ -51,7 +51,7 @@ export const SearchBox = forwardRef<HTMLInputElement, SearchBoxProps>(function S
           onKeyDown={(e) => {
             if (e.key === "Escape") onChange("");
           }}
-          className="h-18 w-full rounded-soft border-[3px] border-herb bg-surface pr-36 pl-15 text-xl text-ink placeholder:text-ink-muted focus:border-herb-strong focus:outline-none sm:h-20 sm:pr-44 [&::-webkit-search-cancel-button]:hidden"
+          className="h-18 w-full rounded-soft border-[3px] border-search-ring bg-surface pr-36 pl-15 text-xl text-ink placeholder:text-ink-muted focus:border-search-ring focus:outline-none focus:ring-4 focus:ring-search-ring/30 sm:h-20 sm:pr-44 [&::-webkit-search-cancel-button]:hidden"
         />
         <div className="absolute top-1/2 right-2.5 flex -translate-y-1/2 items-center gap-2">
           {value ? (

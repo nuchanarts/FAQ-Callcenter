@@ -19,7 +19,7 @@ export function HeroArt({ className = "" }: { className?: string }) {
       />
 
       {/* monitor */}
-      <g className="float-slower">
+      <g>
         <rect x="70" y="58" width="200" height="132" rx="14" fill="var(--surface)" />
         <rect
           x="70"
@@ -47,7 +47,7 @@ export function HeroArt({ className = "" }: { className?: string }) {
       </g>
 
       {/* magnifier */}
-      <g className="float-slow">
+      <g>
         <circle
           cx="262"
           cy="128"
@@ -67,7 +67,7 @@ export function HeroArt({ className = "" }: { className?: string }) {
       </g>
 
       {/* chat bubble */}
-      <g className="float-slow">
+      <g>
         <path
           d="M28 52a14 14 0 0 1 14-14h62a14 14 0 0 1 14 14v26a14 14 0 0 1-14 14H60l-16 14v-14h-2a14 14 0 0 1-14-14V52Z"
           fill="var(--art-1)"
@@ -78,7 +78,7 @@ export function HeroArt({ className = "" }: { className?: string }) {
       </g>
 
       {/* solved check */}
-      <g className="float-slower">
+      <g>
         <circle cx="300" cy="46" r="22" fill="var(--art-3)" />
         <path
           d="M290 46l7 7 14-15"

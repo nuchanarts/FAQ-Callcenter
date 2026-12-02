@@ -10,7 +10,7 @@ export function SupportArt({ className = "" }: { className?: string }) {
       <circle cx="170" cy="140" r="84" fill="var(--surface)" opacity="0.35" />
 
       {/* agent */}
-      <g className="float-slower">
+      <g>
         {/* body */}
         <path d="M100 236c4-44 34-70 70-70s66 26 70 70Z" fill="var(--herb)" />
         <path d="M152 168l18 22 18-22" fill="var(--surface)" />
@@ -51,7 +51,7 @@ export function SupportArt({ className = "" }: { className?: string }) {
       </g>
 
       {/* heart bubble */}
-      <g className="float-slow">
+      <g>
         <path
           d="M232 34h66a14 14 0 0 1 14 14v30a14 14 0 0 1-14 14h-38l-18 16V92h-10a14 14 0 0 1-14-14V48a14 14 0 0 1 14-14Z"
           fill="var(--surface)"
@@ -63,7 +63,7 @@ export function SupportArt({ className = "" }: { className?: string }) {
       </g>
 
       {/* "message sent" bubble */}
-      <g className="float-slower">
+      <g>
         <rect x="22" y="62" width="74" height="40" rx="14" fill="var(--art-1)" />
         <path
           d="M44 82l8 8 16-16"
